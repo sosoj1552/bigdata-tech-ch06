@@ -1,0 +1,54 @@
+version: "3.9"
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: mongodb
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d
+
+  jupyter:
+    build: ./jupyter
+    container_name: jupyter
+    restart: always
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./notebooks:/home/jovyan/work
+      - ./data:/home/jovyan/data
+    environment:
+      JUPYTER_TOKEN: "jupyter"
+    depends_on:
+      - spark
+
+  spark:
+    image: apache/spark:3.5.3
+    container_name: spark
+    restart: always
+    environment:
+      - SPARK_MODE=master
+    ports:
+      - "4040:4040"
+      - "7077:7077"
+
+  trino:
+    image: trinodb/trino:436
+    container_name: trino
+    restart: always
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./trino/catalog:/etc/trino/catalog
+    depends_on:
+      - mongodb
+
+volumes:
+  mongo_data:
+  spark_data:
